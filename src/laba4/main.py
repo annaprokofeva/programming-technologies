@@ -17,66 +17,94 @@ class Order:
         self.strategy.pay(amount)
 
 
-# Chain of Responsibility
-class Handler:
-    def __init__(self, level, next_handler=None):
-        self.level = level
+# Chain of Responsibility 
+class Check:
+    def __init__(self, next_handler=None):
         self.next_handler = next_handler
 
-    def handle(self, request):
-        if request == self.level:
-            print(f"Запрос обработан: {self.level}")
-        elif self.next_handler:
-            self.next_handler.handle(request)
-        else:
-            print("Запрос не обработан")
+    def validate(self, order):
+        raise NotImplementedError
+
+    def handle(self, order):
+        error = self.validate(order)
+
+        if error:
+            return error
+
+        if self.next_handler:
+            return self.next_handler.handle(order)
+
+        return "Заказ принят"
+
+
+class StockCheck(Check):
+    def validate(self, order):
+        if not order["in_stock"]:
+            return "Товара нет в наличии"
+
+
+class PaymentCheck(Check):
+    def validate(self, order):
+        if not order["paid"]:
+            return "Заказ не оплачен"
+
+
+class AddressCheck(Check):
+    def validate(self, order):
+        if not order["address"]:
+            return "Адрес не указан"
 
 
 # Iterator 
-class BookIterator:
-    def __init__(self, books):
-        self.books = books
-        self.index = 0
+class ReversePhotoIterator:
+    def __init__(self, photos):
+        self.photos = photos
+        self.index = len(photos) - 1
 
     def __iter__(self):
         return self
 
     def __next__(self):
-        if self.index >= len(self.books):
+        if self.index < 0:
             raise StopIteration
 
-        book = self.books[self.index]
-        self.index += 1
-        return book
+        photo = self.photos[self.index]
+        self.index -= 1
+        return photo
 
 
-class Library:
-    def __init__(self, books):
-        self.books = books
+class PhotoAlbum:
+    def __init__(self, photos):
+        self.photos = photos
 
     def __iter__(self):
-        return BookIterator(self.books)
+        return ReversePhotoIterator(self.photos)
 
 
-# Проверка работы паттернов
+# Проверка
+
 if __name__ == "__main__":
     print("Strategy:")
     Order(CardPayment()).pay(1000)
     Order(CashPayment()).pay(500)
 
     print("\nChain of Responsibility:")
-    chain = Handler("Оператор",
-                    Handler("Менеджер",
-                            Handler("Директор")))
+    chain = StockCheck(PaymentCheck(AddressCheck()))
 
-    chain.handle("Менеджер")
-    chain.handle("Директор")
-    chain.handle("Клиент")
+    print(chain.handle({
+        "in_stock": True,
+        "paid": True,
+        "address": "Москва"
+    }))
+
+    print(chain.handle({
+        "in_stock": True,
+        "paid": False,
+        "address": "Москва"
+    }))
 
     print("\nIterator:")
-    library = Library(["Война и мир",
-                       "Мастер и Маргарита",
-                       "Преступление и наказание"])
+    album = PhotoAlbum(["Фото 1", "Фото 2", "Фото 3"])
 
-    for book in library:
-        print(book)
+    for photo in album:
+        print(photo)

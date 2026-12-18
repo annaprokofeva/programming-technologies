@@ -1,11 +1,16 @@
 # Singleton
-class Settings:
+class TicketCounter:
     _instance = None
 
     def __new__(cls):
         if cls._instance is None:
             cls._instance = super().__new__(cls)
+            cls._instance.number = 0
         return cls._instance
+
+    def next_ticket(self):
+        self.number += 1
+        return self.number
 
 
 # Factory Method 
@@ -39,93 +44,109 @@ class BicycleFactory(TransportFactory):
 
 
 # Abstract Factory 
-class WindowsButton:
-    def draw(self):
-        print("Кнопка Windows")
+class ModernChair:
+    def show(self):
+        print("Современный стул")
 
 
-class WindowsCheckbox:
-    def draw(self):
-        print("Флажок Windows")
+class ModernTable:
+    def show(self):
+        print("Современный стол")
 
 
-class MacButton:
-    def draw(self):
-        print("Кнопка Mac")
+class ClassicChair:
+    def show(self):
+        print("Классический стул")
 
 
-class MacCheckbox:
-    def draw(self):
-        print("Флажок Mac")
+class ClassicTable:
+    def show(self):
+        print("Классический стол")
 
 
-class GUIFactory:
-    def create_button(self):
+class FurnitureFactory:
+    def create_chair(self):
         raise NotImplementedError
 
-    def create_checkbox(self):
+    def create_table(self):
         raise NotImplementedError
 
 
-class WindowsFactory(GUIFactory):
-    def create_button(self):
-        return WindowsButton()
+class ModernFactory(FurnitureFactory):
+    def create_chair(self):
+        return ModernChair()
 
-    def create_checkbox(self):
-        return WindowsCheckbox()
-
-
-class MacFactory(GUIFactory):
-    def create_button(self):
-        return MacButton()
-
-    def create_checkbox(self):
-        return MacCheckbox()
+    def create_table(self):
+        return ModernTable()
 
 
-# Builder
-class Pizza:
-    def __init__(self):
-        self.ingredients = []
+class ClassicFactory(FurnitureFactory):
+    def create_chair(self):
+        return ClassicChair()
+
+    def create_table(self):
+        return ClassicTable()
+
+
+# Builder 
+class Computer:
+    def __init__(self, processor, ram, storage):
+        self.processor = processor
+        self.ram = ram
+        self.storage = storage
 
     def show(self):
-        print("Пицца:", ", ".join(self.ingredients))
+        print(self.processor, self.ram, self.storage)
 
 
-class PizzaBuilder:
+class ComputerBuilder:
     def __init__(self):
-        self.pizza = Pizza()
+        self.processor = None
+        self.ram = None
+        self.storage = None
 
-    def add_cheese(self):
-        self.pizza.ingredients.append("сыр")
+    def set_processor(self, processor):
+        self.processor = processor
         return self
 
-    def add_tomatoes(self):
-        self.pizza.ingredients.append("помидоры")
+    def set_ram(self, ram):
+        self.ram = ram
+        return self
+
+    def set_storage(self, storage):
+        self.storage = storage
         return self
 
     def build(self):
-        result = self.pizza
-        self.pizza = Pizza()
-        return result
+        if not all([self.processor, self.ram, self.storage]):
+            raise ValueError("Компьютер не собран")
+
+        return Computer(self.processor, self.ram, self.storage)
 
 
-# Проверка работы паттернов
+# Проверка
+
 if __name__ == "__main__":
     print("Singleton:")
-    s1 = Settings()
-    s2 = Settings()
-    print(s1 is s2)
+    first = TicketCounter()
+    second = TicketCounter()
+    print(first is second)
+    print(first.next_ticket())
+    print(second.next_ticket())
 
     print("\nFactory Method:")
     CarFactory().deliver()
     BicycleFactory().deliver()
 
     print("\nAbstract Factory:")
-    for factory in (WindowsFactory(), MacFactory()):
-        factory.create_button().draw()
-        factory.create_checkbox().draw()
+    for factory in (ModernFactory(), ClassicFactory()):
+        factory.create_chair().show()
+        factory.create_table().show()
 
     print("\nBuilder:")
-    pizza = PizzaBuilder().add_cheese().add_tomatoes().build()
-    pizza.show()
+    computer = (ComputerBuilder()
+                .set_processor("Intel Core i5")
+                .set_ram("16 GB")
+                .set_storage("SSD 512 GB")
+                .build())
+    computer.show()
